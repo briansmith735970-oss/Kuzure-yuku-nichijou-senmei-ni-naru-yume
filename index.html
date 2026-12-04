@@ -601,12 +601,11 @@ setup.fadeBgm = function (el, target, ms) {
 		if (i >= steps) { clearInterval(el._fade); el._fade = null; }
 	}, 50);
 };
-
-setup.playBgm = function (id, volume) {
+setup.playBgm = function (id, volume, tries) {
 	if (!id) { return; }
+	tries = tries || 0;
 	var vol = (typeof volume === "number") ? volume : 0.5;
 
-	/* 停掉其它曲子 */
 	Object.keys(setup.bgmEl).forEach(function (k) {
 		if (k !== id) {
 			var o = setup.bgmEl[k];
@@ -617,31 +616,38 @@ setup.playBgm = function (id, volume) {
 	var el = setup.getBgm(id);
 	if (!el) { return; }
 
-	if (el.paused) {
+	var go = function () {
+		if (!el.paused) { setup.fadeBgm(el, vol, 400); return; }
 		el.volume = 0;
 		var p = el.play();
-		if (p && p.catch) {
-			p.catch(function () { console.warn("[bgm] 播放被浏览器拦截，需要先点击页面"); });
-		}
-		setup.fadeBgm(el, vol, 1200);
-	} else {
-		setup.fadeBgm(el, vol, 400);
+		if (!p || !p.then) { setup.fadeBgm(el, vol, 1200); return; }
+
+		p.then(function () {
+			setup.fadeBgm(el, vol, 1200);
+		}).catch(function (e) {
+			if (e && e.name === "NotAllowedError") {
+				setup.bgmPending = id;            // 等用户点一下再播
+				console.warn("[bgm] 需要用户点击才能播放");
+				return;
+			}
+			if (tries < 4) {
+				setTimeout(function () { setup.playBgm(id, vol, tries + 1); }, 400 * (tries + 1));
+			} else {
+				console.warn("[bgm] 播放失败：", id, e && e.name, e && e.message);
+			}
+		});
+	};
+
+	/* 没加载完就先等 canplay，最多等 3 秒 */
+	if (el.readyState >= 3) { go(); }
+	else {
+		var once = function () { el.removeEventListener("canplay", once); go(); };
+		el.addEventListener("canplay", once);
+		setTimeout(function () { el.removeEventListener("canplay", once); if (el.paused) { go(); } }, 3000);
 	}
 
 	State.variables.bgm = id;
 };
-
-setup.stopBgm = function () {
-	Object.keys(setup.bgmEl).forEach(function (k) {
-		var el = setup.bgmEl[k];
-		el.pause();
-		el.currentTime = 0;
-	});
-	State.variables.bgm = "";
-};
-
-/* 预加载 */
-Object.keys(setup.bgmSrc).forEach(function (id) { setup.getBgm(id).load(); });
 
 /* ========== 滚动触发 BGM ========== */
 setup.bgmLines = 0.62;   // 触发线，和立绘一致
@@ -1839,9 +1845,18 @@ $(document).on(':passagedisplay', function () {
 我陷入梦境。
 
 [[回到标题-&gt;标题]]
-</tw-passagedata><tw-passagedata pid="29" name="标题" tags="" position="475,0" size="100,100">&lt;h1 style=&quot;text-align:center;margin-top:4rem&quot;&gt;一个demo&lt;/h1&gt;
-本游戏内附音乐，推荐戴耳机游玩（不然听不到贝斯的声音）
-对了，侧边栏可以直接回退，也可以存档读档
+</tw-passagedata><tw-passagedata pid="29" name="标题" tags="" position="475,0" size="100,100">&lt;h1 style=&quot;text-align:center;margin-top:4rem&quot;&gt;解体日与明晰梦
+demo（V0.1.1）&lt;/h1&gt;
+
+当前版本内容：
+现实线路已完成，游戏线路施工中。
+立绘已加载，附带部分bgm。
+
+游玩提示：
+左侧边栏可进行存档与读档。
+
+更新内容：
+优化了bgm播放
 
 &lt;div style=&quot;text-align:center&quot;&gt;
 [[开始游戏-&gt;D1]]
@@ -3418,6 +3433,8 @@ $(document).on(':passagedisplay', function () {
 &lt;&lt;say &quot;义务人&quot; &quot;你的品味真是高雅啊。&quot;&gt;&gt;
 &lt;&lt;say &quot;我&quot; &quot;这和高雅有什么关系……不应该很低俗吗。&quot;&gt;&gt;
 &lt;&lt;say &quot;我&quot; &quot;就算我喜欢巨乳，大概也不能这么直白地说出来。&quot;&gt;&gt;
+&lt;&lt;form &quot;game&quot;&gt;&gt;
+&lt;&lt;face &quot;angry&quot;&gt;&gt;
 &lt;&lt;say &quot;弥生稚子&quot; &quot;就算你说出来了，我也不会像那种galgame美少女一样遗憾地看着自己的乳房。&quot;&gt;&gt;
 &lt;&lt;say &quot;弥生稚子&quot; &quot;也不会突然出现一个巨乳角色让我自惭形秽，然后突然开始女孩子之间的肢体交流！&quot;&gt;&gt;
 &lt;&lt;say &quot;我&quot; &quot;义务人，帮我找一部这样的galgame。&quot;&gt;&gt;
@@ -3425,6 +3442,7 @@ $(document).on(':passagedisplay', function () {
 &lt;&lt;say &quot;我&quot; &quot;如果是想看百合呢？&quot;&gt;&gt;
 &lt;&lt;say &quot;弥生稚子&quot; &quot;你根本就没有认真玩galgame，要找百合就去找百合游戏！&quot;&gt;&gt;
 就在我和弥生稚子要在玩笑之下半推半就地吵起来的时候，义务人将手伸到了我眼前。
+&lt;&lt;face &quot;&quot;&gt;&gt;
 &lt;&lt;say &quot;义务人&quot; &quot;好了，现在来听下一个问题吧。&quot;&gt;&gt;
 &lt;&lt;elseif $pickD1B2_1 is &quot;b&quot;&gt;&gt;
 &lt;&lt;say &quot;我&quot; &quot;果然还是喜欢巨乳啊。&quot;&gt;&gt;
@@ -3447,6 +3465,8 @@ $(document).on(':passagedisplay', function () {
 &lt;&lt;say &quot;我&quot; &quot;那还是折中一点吧。不大不小的就很好。&quot;&gt;&gt;
 &lt;&lt;say &quot;义务人&quot; &quot;这样的答案有点无聊。&quot;&gt;&gt;
 &lt;&lt;say &quot;我&quot; &quot;有女孩子在啊。&quot;&gt;&gt;
+&lt;&lt;form &quot;game&quot;&gt;&gt;
+&lt;&lt;face &quot;laugh&quot;&gt;&gt;
 &lt;&lt;say &quot;弥生稚子&quot; &quot;是美少女！&quot;&gt;&gt;
 &lt;&lt;say &quot;我&quot; &quot;美少女为什么会管自己叫美少女啊……&quot;&gt;&gt;
 虽然弥生稚子的确是美少女。
@@ -3458,6 +3478,8 @@ $(document).on(':passagedisplay', function () {
 
 &lt;&lt;say &quot;义务人&quot; &quot;第二个问题：你认为弥生稚子是女神还是飞■杯？&quot;&gt;&gt;
 &lt;&lt;say &quot;我&quot; &quot;……&quot;&gt;&gt;
+&lt;&lt;form &quot;game&quot;&gt;&gt;
+&lt;&lt;face &quot;expressionless&quot;&gt;&gt;
 &lt;&lt;say &quot;弥生稚子&quot; &quot;……&quot;&gt;&gt;
 &lt;&lt;say &quot;我&quot; &quot;你这个人也太变态了吧。&quot;&gt;&gt;
 &lt;&lt;say &quot;义务人&quot; &quot;请把我和造物主区别开来，变态的是它。&quot;&gt;&gt;
@@ -3496,11 +3518,14 @@ $(document).on(':passagedisplay', function () {
 &lt;&lt;button &quot;回答&quot;&gt;&gt;&lt;&lt;goto &quot;D1B2*_问3&quot;&gt;&gt;&lt;&lt;/button&gt;&gt;</tw-passagedata><tw-passagedata pid="71" name="D1B2*_问3" tags="" position="1375,700" size="100,100">&lt;&lt;say &quot;义务人&quot; &quot;恭喜你答对了！&quot;&gt;&gt;
 &lt;&lt;say &quot;义务人&quot; &quot;密码是Jesus，Joy Of Man’s Desiring。输入的时候不需要加上标点，也不用区分大小写。&quot;&gt;&gt;
 &lt;&lt;say &quot;我&quot; &quot;这又是哪和哪啊。&quot;&gt;&gt;
+&lt;&lt;form &quot;game&quot;&gt;&gt;
+&lt;&lt;face &quot;smile&quot;&gt;&gt;
 &lt;&lt;say &quot;弥生稚子&quot; &quot;别管了别管了，快去玩手机……&quot;&gt;&gt;
 弥生稚子突然很自然地挽住了我的手臂，将我往手机所在的地方拽。
 &lt;&lt;say &quot;我&quot; &quot;……啊。&quot;&gt;&gt;
 &lt;&lt;say &quot;弥生稚子&quot; &quot;……欸？&quot;&gt;&gt;
 察觉到了这一行为的微妙，她迅速地撇开了自己的手。
+&lt;&lt;face &quot;shy&quot;&gt;&gt;
 &lt;&lt;say &quot;弥生稚子&quot; &quot;不知不觉间把你当成女孩子了呢！你知道吧，女孩子之间经常会这样！&quot;&gt;&gt;
 我看向她的脸。虽然语速快了一点，语气也很急迫，她脸上却没有那种害羞的神情。
 这样一看她的确是美少女啊。
