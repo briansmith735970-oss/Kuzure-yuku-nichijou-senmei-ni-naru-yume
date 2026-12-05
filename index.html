@@ -211,6 +211,7 @@ body { background: #14161a; color: #cfd2d8; }
 	letter-spacing: .1em;
 }
 
+/* 立绘 */
 #sprite-stage {
 	position: fixed;
 	bottom: 0;
@@ -240,6 +241,16 @@ body { background: #14161a; color: #cfd2d8; }
 @media (max-width: 760px) {
 	#sprite-img { height: 44vh; }
 }
+
+.form-mark {
+	display: block;
+	height: 0;
+	overflow: hidden;
+	font-size: 0;
+	line-height: 0;
+}
+
+/* bgm */
 
 .bgm-mark {
 	display: block;
@@ -354,14 +365,29 @@ setup.preloadFaces = function () {
 setup.preloadFaces();
 
 /* 当前形态（$form 非法时退回第一个） */
-setup.faceForm = function () {
-	var f = State.variables.form;
+setup.faceForm = function (form) {
+	var f = form;
+	if (setup.FACE.forms.indexOf(f) === -1) { f = State.variables.form; }
 	if (setup.FACE.forms.indexOf(f) === -1) { f = setup.FACE.forms[0]; }
 	return f;
 };
 
+/* 图片地址：form 可省略，省略时按当前形态 */
 setup.faceUrl = function (form, expr) {
-	return setup.FACE.base + form + "/" + expr + setup.FACE.ext;
+	var f = setup.faceForm(form);
+	var e = String(expr || "");
+	if (!e) { e = setup.FACE.fallbackExpr; }
+	return setup.FACE.base + f + "/" + e + setup.FACE.ext;
+};
+
+/* 读取标记里记录的形态（data-form 优先，其次读文本内容） */
+setup.faceMarkForm = function (el) {
+	if (!el || !el.classList) { return null; }
+	var raw = el.getAttribute("data-form");
+	if (!raw) { raw = el.textContent || ""; }
+	raw = String(raw).replace(/[^A-Za-z]/g, "").toLowerCase();
+	if (setup.FACE.forms.indexOf(raw) === -1) { return null; }
+	return raw;
 };
 
 /* 确保舞台层存在：任何地方调用都安全 */
@@ -371,7 +397,6 @@ setup.ensureStage = function () {
 	var stage = document.createElement("div");
 	stage.id = "sprite-stage";
 	if (setup.FACE.side === "right") { stage.className = "right"; }
-  	if (setup.faceLock) { return; }
 
 	var img = document.createElement("img");
 	img.id = "sprite-img";
@@ -401,7 +426,7 @@ setup.faceMarkName = function (el) {
 };
 
 /* 设置表情（expr 传 "" 则隐藏立绘） */
-setup.setFace = function (expr) {
+setup.setFace = function (expr, form) {
 	setup.ensureStage();
 
 	var img = document.getElementById("sprite-img");
@@ -410,10 +435,12 @@ setup.setFace = function (expr) {
 	expr = String(expr || "");
 	if (expr && !setup.FACE.valid(expr)) { return; }
 
-	var f = setup.faceForm();
+	var f = setup.faceForm(form);
 	var key = f + "|" + expr;
 	if (key === setup.FACE.now) { return; }
 	setup.FACE.now = key;
+
+	img.dataset.form = f;
 
 	if (!expr) {
 		img.classList.remove("shown");
@@ -433,13 +460,14 @@ setup.faceFallback = function () {
 
 	var step = parseInt(img.dataset.step || "0", 10);
 	var expr = img.dataset.expr || setup.FACE.fallbackExpr;
-	var f = setup.faceForm();
+	var f = setup.faceForm(img.dataset.form);
+	var broken = img.getAttribute("src");
 
 	img.dataset.step = String(step + 1);
 	if (step === 0 && expr !== setup.FACE.fallbackExpr) {
 		img.src = setup.faceUrl(f, setup.FACE.fallbackExpr);
 	} else {
-		console.warn("[立绘] 找不到图片，已隐藏：", img.getAttribute("src"));
+		console.warn("[立绘] 找不到图片，已隐藏：", broken);
 		img.classList.remove("shown");
 	}
 };
@@ -448,30 +476,43 @@ setup.faceFallback = function () {
 setup.syncFace = function () {
 	setup.ensureStage();
 
-	var marks = document.querySelectorAll("#passages .face-mark");
+	var marks = document.querySelectorAll("#passages .face-mark, #passages .form-mark");
 	var line = window.innerHeight * setup.FACE.line;
+
+	/* 段首形态：进入本段之前的形态 */
+	var form = setup.FACE.entryForm || setup.faceForm();
 	var current = "";
 
 	for (var i = 0; i < marks.length; i++) {
 		var el = marks[i];
 		var r = el.getBoundingClientRect();
 		if (r.width === 0 && r.height === 0) { continue; }
+		if (r.top > line) { break; }
+
+		var f = setup.faceMarkForm(el);
+		if (f) { form = f; continue; }
 
 		var name = setup.faceMarkName(el);
 		if (name === null) {
 			console.warn("[立绘] 无法识别的标记，已跳过：", el.outerHTML.slice(0, 80));
 			continue;
 		}
-
-		if (r.top > line) { break; }
 		current = name;
 	}
 
-	setup.setFace(current);
+	setup.setFace(current, form);
 };
 
+/* 进入新段落前，记录当时的形态作为段首形态 */
+setup.FACE.entryForm = "";
+$(document).off(":passageinit.face").on(":passageinit.face", function () {
+	setup.FACE.entryForm = setup.faceForm();
+});
+
+/* 滚动节流 */
 setup.faceQueued = false;
 setup.onFaceScroll = function () {
+	if (typeof setup.syncFace !== "function") { return; }
 	if (setup.faceQueued) { return; }
 	setup.faceQueued = true;
 	requestAnimationFrame(function () {
@@ -480,87 +521,49 @@ setup.onFaceScroll = function () {
 	});
 };
 
-/* 每翻一页：重置表情并重新同步 */
-$(document).on(':passagedisplay', function () {
+$(window).off(".face").on("scroll.face resize.face", function () {
+	if (typeof setup.onFaceScroll === "function") { setup.onFaceScroll(); }
+});
+
+/* 每翻一页：重置并重新同步 */
+$(document).off(":passagedisplay.face").on(":passagedisplay.face", function () {
+	if (typeof setup.ensureStage === "function") { setup.ensureStage(); }
+	if (typeof setup.syncFace !== "function") { return; }
+
 	setup.FACE.now = "";
 	var el = document.getElementById("sprite-img");
 	if (el) { el.classList.remove("shown"); }
-  
-	setup.holdFace();
-	setTimeout(function () { setup.syncFace(); }, 0);
-	setTimeout(function () { setup.syncFace(); }, 120);
-});
 
-$(window).on("scroll resize", function () { setup.onFaceScroll(); });
+	setup.syncFace();
+	setTimeout(function () { setup.syncFace(); }, 60);
+	setTimeout(function () { setup.syncFace(); }, 300);
+});
 
 /* 翻页/换形态后的静默期：期间不改图，避免先闪旧图 */
 setup.faceLock = false;
 setup.faceLockTimer = null;
 
 setup.holdFace = function () {
-	setup.faceLock = true;
+	setup.FACE.now = "";
 	if (setup.faceLockTimer) { clearTimeout(setup.faceLockTimer); }
 	setup.faceLockTimer = setTimeout(function () {
-		setup.faceLock = false;
-		setup.FACE.now = "";
 		setup.syncFace();
-	}, 260);
+	}, 0);
 };
 
-/* 自查：Console 里跑 setup.faceCheck() */
-setup.faceCheck = function () {
-	var jobs = [];
-	setup.FACE.forms.forEach(function (f) {
-		setup.FACE.expr.forEach(function (e) { jobs.push({ f: f, e: e }); });
-	});
-
-	var miss = [], left = jobs.length;
-	jobs.forEach(function (j) {
-		var url = setup.faceUrl(j.f, j.e);
-		var im = new Image();
-		im.onload  = function () { tick(); };
-		im.onerror = function () { miss.push(url); tick(); };
-		im.src = url;
-	});
-
-	function tick() {
-		if (--left > 0) { return; }
-		if (!miss.length) {
-			console.log("[立绘] 共 " + jobs.length + " 张，全部存在 ✅");
-		} else {
-			console.warn("[立绘] 缺失 " + miss.length + " 张：");
-			console.table(miss);
-		}
+(function () {
+	var need = ["FACE", "faceForm", "faceUrl", "ensureStage", "setFace",
+	            "faceFallback", "faceMarkName", "faceMarkForm",
+	            "syncFace", "onFaceScroll", "holdFace"];
+	var missing = need.filter(function (k) { return typeof setup[k] === "undefined"; });
+	if (missing.length) {
+		console.warn("[立绘] setup 缺失：", missing.join(", "));
 	}
-};
-
-/* 自查：Console 里跑 setup.faceDebug() */
-setup.faceDebug = function () {
-	setup.ensureStage();
-	var marks = document.querySelectorAll("#passages .face-mark");
-	var img = document.getElementById("sprite-img");
-
-	console.log("标记数量:", marks.length);
-	console.table(Array.from(marks).map(function (el) {
-		var r = el.getBoundingClientRect();
-		return {
-			文本: JSON.stringify((el.textContent || "").trim()),
-			dataFace: el.getAttribute("data-face"),
-			解析结果: setup.faceMarkName(el),
-			可见: !(r.width === 0 && r.height === 0)
-		};
-	}));
-	console.log("img.src:", img && img.getAttribute("src"));
-	console.log("shown:", img && img.classList.contains("shown"));
-	console.log("opacity:", img && getComputedStyle(img).opacity);
-	console.log("now:", setup.FACE.now, "| form:", setup.faceForm());
-};
-
-setup.hasFlag = function (name) {
-	var list = State.variables.flags;
-	if (!Array.isArray(list)) { return false; }
-	return list.indexOf(name) !== -1;
-};
+	if (typeof setup.FACE === "object" && setup.FACE &&
+	    typeof setup.FACE.valid !== "function") {
+		console.warn("[立绘] setup.FACE.valid 缺失");
+	}
+})();
 
 /* bgm相关 */
 setup.bgmSrc = {
@@ -648,6 +651,108 @@ setup.playBgm = function (id, volume, tries) {
 
 	State.variables.bgm = id;
 };
+
+setup.stopBgm = function () {
+	Object.keys(setup.bgmEl).forEach(function (k) {
+		var el = setup.bgmEl[k];
+		if (el) {
+			el.pause();
+			el.currentTime = 0;
+			el.volume = 0;
+		}
+	});
+	State.variables.bgm = "";
+};
+
+/* ========== BGM 预加载（主页文字进度） ========== */
+setup.bgmPre = { started: false, done: false, total: 0, ok: 0, fail: 0 };
+
+/* 加载全部曲子 */
+setup.bgmPrelude = null;
+
+setup.bgmPreText = function () {
+	var s = setup.bgmPre;
+	var el = document.getElementById("bgm-load");
+	if (!el) { return; }
+
+	var done = s.ok + s.fail;
+	if (!s.total) {
+		el.textContent = "音乐：准备中…";
+	} else if (!s.done) {
+		el.textContent = "正在加载音乐 " + done + " / " + s.total;
+	} else if (s.fail) {
+		el.textContent = "音乐就绪（" + s.fail + " 首未加载，可直接开始）";
+	} else {
+		el.textContent = "音乐已就绪";
+	}
+};
+
+setup.bgmPreCheck = function () {
+	var s = setup.bgmPre;
+	if (s.ok + s.fail >= s.total) { s.done = true; }
+	setup.bgmPreText();
+};
+
+setup.bgmPreLoad = function (id, retried) {
+	var s = setup.bgmPre;
+	var el = setup.getBgm(id);
+	if (!el) { s.fail += 1; setup.bgmPreCheck(); return; }
+
+	var settled = false;
+
+	var ok = function () {
+		if (settled) { return; }
+		settled = true;
+		s.ok += 1;
+		setup.bgmPreCheck();
+	};
+
+	var bad = function () {
+		if (settled) { return; }
+		settled = true;
+		if (!retried) {
+			setTimeout(function () { setup.bgmPreLoad(id, true); }, 3000);
+			return;
+		}
+		s.fail += 1;
+		setup.bgmPreCheck();
+	};
+
+	el.addEventListener("canplaythrough", ok, { once: true });
+	el.addEventListener("error", bad, { once: true });
+
+	if (el.readyState >= 3) { ok(); return; }
+
+	try { el.load(); } catch (e) { bad(); return; }
+
+	setTimeout(function () {
+		if (el.readyState >= 3) { ok(); } else { bad(); }
+	}, 25000);
+};
+
+setup.bgmPreStart = function () {
+	var s = setup.bgmPre;
+	if (s.started) { setup.bgmPreText(); return; }
+	s.started = true;
+
+	var ids = (setup.bgmPrelude || Object.keys(setup.bgmSrc)).filter(function (id) {
+		return !!setup.bgmSrc[id];
+	});
+
+	s.total = ids.length;
+	setup.bgmPreText();
+
+	if (!s.total) { s.done = true; setup.bgmPreText(); return; }
+
+	ids.forEach(function (id) { setup.bgmPreLoad(id, false); });
+};
+
+/* 进入含 #bgm-load 的页面时自动开始 */
+$(document).on(':passagedisplay', function () {
+	if (document.getElementById("bgm-load")) {
+		setTimeout(function () { setup.bgmPreStart(); }, 50);
+	}
+});
 
 /* ========== 滚动触发 BGM ========== */
 setup.bgmLines = 0.62;   // 触发线，和立绘一致
@@ -817,7 +922,7 @@ $(document).on(':passagedisplay', function () {
 
 &lt;&lt;set $form to &quot;game&quot;&gt;&gt;
 &lt;&lt;widget &quot;face&quot;&gt;&gt;&lt;span class=&quot;face-mark&quot;&gt;&lt;&lt;= $args[0]&gt;&gt;&lt;/span&gt;&lt;&lt;/widget&gt;&gt;
-&lt;&lt;widget &quot;form&quot;&gt;&gt;&lt;&lt;set $form to $args[0]&gt;&gt;&lt;&lt;run setup.FACE.now = &quot;&quot;&gt;&gt;&lt;&lt;run setup.holdFace()&gt;&gt;&lt;&lt;run setup.syncFace()&gt;&gt;&lt;&lt;/widget&gt;&gt;
+&lt;&lt;widget &quot;form&quot;&gt;&gt;&lt;&lt;set $form to $args[0]&gt;&gt;&lt;span class=&quot;form-mark&quot;&gt;&lt;&lt;= $form&gt;&gt;&lt;/span&gt;&lt;&lt;/widget&gt;&gt;
 
 &lt;&lt;set $flags to []&gt;&gt;
 &lt;&lt;widget &quot;flag&quot;&gt;&gt;&lt;&lt;if !$flags.some(function(f){ return f === $args[0]; })&gt;&gt;&lt;&lt;set $flags.push($args[0])&gt;&gt;&lt;&lt;/if&gt;&gt;&lt;&lt;/widget&gt;&gt;
@@ -1272,12 +1377,19 @@ $(document).on(':passagedisplay', function () {
 &lt;&lt;say &quot;易瑞升&quot; &quot;生物课摸鱼好难啊。还是政治课简单，就算是讲习题也只会点那几个勤奋好学的女同学。&quot;&gt;&gt;
 &lt;&lt;say &quot;我&quot; &quot;我们读的高中是一个吗……&quot;&gt;&gt;
 跟这种吊儿郎当的天才没什么话好说。没记错的话，他的政治成绩也是名列前茅的。
-[[人和人的区别真是比人和狗的区别都大……-&gt;D1=1]]</tw-passagedata><tw-passagedata pid="14" name="D1B5" tags="" position="225,625" size="100,100">事已至此，好好听课然后赎罪吧。
-我埋头学习。也不是很埋头，只是听得认真了一点。
-[[时间过的很快，下课铃已经响了。-&gt;D1=1]]</tw-passagedata><tw-passagedata pid="15" name="D1C5" tags="" position="325,625" size="100,100">这节课的内容我预习过了。好像蛮简单的。所以直接开始补作业吧。
+人和人的区别真是比人和狗的区别都大……
+[[继续-&gt;D1=1]]</tw-passagedata><tw-passagedata pid="14" name="D1B5" tags="" position="225,625" size="100,100">事已至此，好好听课然后赎罪吧。
+我埋头学习……也不是很埋头，只是听得认真了一点。
+时间过的很快，下课铃已经响了。
+[[继续-&gt;D1=1]]</tw-passagedata><tw-passagedata pid="15" name="D1C5" tags="" position="325,625" size="100,100">这节课的内容我预习过了。好像蛮简单的。所以直接开始补作业吧。
 毕竟是生物课，我准备直接开始做这节课的课后习题。
 神经元看起来黏糊糊的。
-[[写作业的时候貌似进入了心流状态，所以很快听到了下课铃。-&gt;D1=1]]</tw-passagedata><tw-passagedata pid="16" name="D1=1" tags="" position="250,775" size="100,100">&lt;&lt;say &quot;易瑞升&quot; &quot;刚才忘记说了。要来加入怪谈社吗？&quot;&gt;&gt;
+由这些细胞组成的人的神经系统居然能够拥有知觉。如果人因此痛苦，神经元会感觉到惭愧吗？
+无法承受不由自己造成的痛苦，因而痛痛快快地将痛苦转嫁给他人。到这时，神经元会感觉到惭愧吗？
+……走神了。我本来打算把选项写到题号之前，还是下意识地填进了括号里。
+说到底练习册就应该统一把括号放在题号之前啊。
+之后我不再走神了，很快听到了下课铃。
+[[继续-&gt;D1=1]]</tw-passagedata><tw-passagedata pid="16" name="D1=1" tags="" position="250,775" size="100,100">&lt;&lt;say &quot;易瑞升&quot; &quot;刚才忘记说了。要来加入怪谈社吗？&quot;&gt;&gt;
 &lt;&lt;say &quot;我&quot; &quot;我已经加入动漫社了。话说你是动漫社社长吧。&quot;&gt;&gt;
 &lt;&lt;say &quot;易瑞升&quot; &quot;就是因为是动漫社的成员。怪谈社其实算是动漫社下属的分部，毕竟这种社团听起来就像是在二次元里的。&quot;&gt;&gt;
 &lt;&lt;say &quot;我&quot; &quot;冒昧地问一下，除了你之外还有别的成员吗？&quot;&gt;&gt;
@@ -1303,11 +1415,11 @@ $(document).on(':passagedisplay', function () {
 &lt;&lt;say &quot;易瑞升&quot; &quot;但是你不觉得很不合理吗？毕竟栏杆就算真的掉下来，也很难精准地切掉脖子。那是铡刀的工作。&quot;&gt;&gt;
 &lt;&lt;say &quot;我&quot; &quot;可能怪谈就是这样的东西吧。&quot;&gt;&gt;
 &lt;&lt;say &quot;易瑞升&quot; &quot;所以怪谈是谁都可以写的三流小说。你知道接力写作吗？&quot;&gt;&gt;
-[[ -&gt;D1=2]]</tw-passagedata><tw-passagedata pid="18" name="D1B8" tags="" position="425,925" size="100,100">&lt;&lt;say &quot;我&quot; &quot;这根本说不通啊，那个栏杆掉下来难道会变成铡刀吗……&quot;&gt;&gt;
+[[继续-&gt;D1=2]]</tw-passagedata><tw-passagedata pid="18" name="D1B8" tags="" position="425,925" size="100,100">&lt;&lt;say &quot;我&quot; &quot;这根本说不通啊，那个栏杆掉下来难道会变成铡刀吗……&quot;&gt;&gt;
 &lt;&lt;say &quot;易瑞升&quot; &quot;说不定呢？毕竟是怪谈，发生什么都有可能。&quot;&gt;&gt;
 &lt;&lt;say &quot;我&quot; &quot;那不就成谁都可以写的三流小说了。&quot;&gt;&gt;
 &lt;&lt;say &quot;易瑞升&quot; &quot;谁都可以写的小说也不一定是三流小说。你知道接力写作吗？&quot;&gt;&gt;
-[[ -&gt;D1=2]]</tw-passagedata><tw-passagedata pid="19" name="D1A6" tags="" position="450,625" size="100,100">……有这个必要吗？
+[[继续-&gt;D1=2]]</tw-passagedata><tw-passagedata pid="19" name="D1A6" tags="" position="450,625" size="100,100">……有这个必要吗？
 我还没想明白，就已经坐到人家旁边去了。
 仔细一看，这个女生绑着双马尾。
 原来真的有人上学也会绑双马尾。
@@ -1321,7 +1433,8 @@ $(document).on(':passagedisplay', function () {
 这么近已经有种如鲠在喉的感觉了。像是要和老师亲一块去的恶心感。
 所以我完全无法理解那些排着队去办公室问问题的同学，由衷地倾佩他们。
 不过还是先学习吧……认真学习的话，时间会过得很快。
-[[事实也的确如此，下课铃响了。-&gt;D1=1]]</tw-passagedata><tw-passagedata pid="21" name="D1A7" tags="" position="450,750" size="100,100">完全听不进去课。
+事实也的确如此，下课铃响了。
+[[继续-&gt;D1=1]]</tw-passagedata><tw-passagedata pid="21" name="D1A7" tags="" position="450,750" size="100,100">完全听不进去课。
 弥生稚子的影子在我脑海中挥之不去。
 的确像梦一样。我能理解我醒来后无法理解的事情，并且习以为常。
 那个时候她究竟想说什么？
@@ -1846,7 +1959,9 @@ $(document).on(':passagedisplay', function () {
 
 [[回到标题-&gt;标题]]
 </tw-passagedata><tw-passagedata pid="29" name="标题" tags="" position="475,0" size="100,100">&lt;h1 style=&quot;text-align:center;margin-top:4rem&quot;&gt;解体日与明晰梦
-demo（V0.1.1）&lt;/h1&gt;
+demo（V0.1.2）&lt;/h1&gt;
+
+音乐加载进度：&lt;div id=&quot;bgm-load&quot;&gt;&lt;/div&gt;
 
 当前版本内容：
 现实线路已完成，游戏线路施工中。
@@ -1854,9 +1969,10 @@ demo（V0.1.1）&lt;/h1&gt;
 
 游玩提示：
 左侧边栏可进行存档与读档。
+bgm素材加载较慢，有条件可以开魔法游玩。
 
 更新内容：
-优化了bgm播放
+增加了主页的bgm加载进度
 
 &lt;div style=&quot;text-align:center&quot;&gt;
 [[开始游戏-&gt;D1]]
@@ -3645,7 +3761,17 @@ demo（V0.1.1）&lt;/h1&gt;
 &lt;&lt;say &quot;弥生稚子&quot; &quot;现在好像是第四关吧？&quot;&gt;&gt;
 眼前出现了一个一眼望不到头的宽阔的血肉阶梯。
 比起这个，我发现弥生稚子身上没有沾到血。再一看，我自己身上也没有任何血迹。
-虽然不知道为什么，但总归是件好事。</tw-passagedata><tw-passagedata pid="80" name="D1=1_坏" tags="" position="625,1100" size="100,100">……无论怎么看，左侧的道路都是平坦的。那么为什么我会被绊倒呢？
+虽然不知道为什么，但总归是件好事。
+&lt;&lt;say &quot;我&quot; &quot;呃，现在我们要爬这个楼梯了吗？&quot;&gt;&gt;
+&lt;&lt;say &quot;弥生稚子&quot; &quot;也没有别的路了……&quot;&gt;&gt;
+阶梯非常宽阔，旁边还有喷泉。当然，喷泉的水也全都是血。
+&lt;&lt;say &quot;弥生稚子&quot; &quot;像城堡一样，不是吗？&quot;&gt;&gt;
+&lt;&lt;say &quot;我&quot; &quot;我不知道城堡长什么样。&quot;&gt;&gt;
+从小到大，我几乎没有离开过家所在的城市。很小的时候似乎外出旅游过一次，但那个时候我已经学会宅在旅馆里玩4399小游戏了。
+&lt;&lt;say &quot;肉阶梯&quot; &quot;啪嗒。&quot;&gt;&gt;
+&lt;&lt;say &quot;肉阶梯&quot; &quot;啪嗒。&quot;&gt;&gt;
+&lt;&lt;say &quot;肉阶梯&quot; &quot;啪嗒。&quot;&gt;&gt;
+&lt;&lt;say &quot;肉阶梯&quot; &quot;啪嗒。&quot;&gt;&gt;</tw-passagedata><tw-passagedata pid="80" name="D1=1_坏" tags="" position="625,1100" size="100,100">……无论怎么看，左侧的道路都是平坦的。那么为什么我会被绊倒呢？
 绊倒我的东西也在地面上滚动着。像圆柱体一样的东西，以及上面蜷缩着的手掌。
 我回过头去。弥生稚子的躯干已经被怪物噙住，她的手臂被它的牙齿轻易地切断了。从那之中喷涌而出的血液一定也沾染了我的身体，只是我毫无察觉。
 &lt;&lt;say &quot;弥生稚子&quot; &quot;……&quot;&gt;&gt;
