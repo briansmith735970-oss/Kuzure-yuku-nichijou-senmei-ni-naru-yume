@@ -104,7 +104,23 @@ var LZString=function(){var r=String.fromCharCode,o="ABCDEFGHIJKLMNOPQRSTUVWXYZa
 		<div id="init-lacking"><p>Browser lacks capabilities required to play.</p><p>Upgrade or switch to another browser.</p></div>
 		<div id="init-loading"><div>Loading&hellip;</div></div>
 	</div>
-	<tw-storydata name="demo" startnode="81" creator="Twine" creator-version="2.12.1" format="SugarCube" format-version="2.37.3" ifid="030AEA67-2FF3-4301-B33F-D35FFFE12EC8" options="" tags="" zoom="1" hidden><style role="stylesheet" id="twine-user-stylesheet" type="text/twine-css">/* ========================================
+	<tw-storydata name="demo" startnode="81" creator="Twine" creator-version="2.12.1" format="SugarCube" format-version="2.37.3" ifid="030AEA67-2FF3-4301-B33F-D35FFFE12EC8" options="" tags="" zoom="1" hidden><style role="stylesheet" id="twine-user-stylesheet" type="text/twine-css">/* ===== 自定义字体：WenQuanYi Bitmap Song ===== */
+
+/* 字体"注册" */
+@font-face {
+    font-family: "WenQuanYi Bitmap Song";
+    src: url("fonts/WenQuanYi Bitmap Song 16px.ttf") format("truetype");
+    font-display: swap;   /* 字体还没加载完时先用后备字体显示，避免文字空白 */
+    font-synthesis: none; /* 不伪造粗体/斜体，点阵字体伪造后会很糊 */
+}
+
+@font-face {
+    font-family: "Fusion Pixel 12px";
+    src: url("fonts/fusion-pixel-12px.woff2") format("woff2");
+    font-display: swap;
+}
+
+/* ========================================
    全局样式与主题变量
    ======================================== */
 :root {
@@ -119,10 +135,21 @@ var LZString=function(){var r=String.fromCharCode,o="ABCDEFGHIJKLMNOPQRSTUVWXYZa
     --text-title: #ffffff;
     --text-option: #eeeeee;
     --gold: #ffd479;
-    --font-pixel: "Fusion Pixel 12px", "Ark Pixel 12px", "Cubic 11", "Zpix", "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", monospace;
+    --font-pixel: "Fusion Pixel 12px", monospace;
     --font-sans: var(--font-pixel);
-    --font-body: var(--font-pixel);
+    --font-body: "WenQuanYi Bitmap Song", var(--font-pixel);
 }
+
+/* 指定游戏里哪些地方使用字体的默认值（#ui-bar / #passages 各自在自己的规则里另设） */
+html,
+body,
+input,
+select,
+textarea,
+button {
+    font-family: var(--font-body);
+}
+
 body {
     margin: 0;
     background: var(--bg);
@@ -130,6 +157,7 @@ body {
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
 }
+
 #passages {
     box-sizing: border-box;
     width: 100%;
@@ -137,9 +165,9 @@ body {
     margin: 0 auto;
     padding: 2.8rem 1.5rem 5rem;
     font-family: var(--font-body);
-    font-size: 17px;
-    line-height: 1.9;
-    letter-spacing: .025em;
+    font-size: 16px;
+    line-height: 2;
+    letter-spacing: 1px;
     text-align: left;
     word-break: normal;
     overflow-wrap: anywhere;
@@ -219,6 +247,16 @@ body {
 .choice-green  { --choice-color: #8fbb9a; --choice-rgb: 143, 187, 154; }
 .choice-purple { --choice-color: #b6a0db; --choice-rgb: 182, 160, 219; }
 .choice-white  { --choice-color: #e4e6eb; --choice-rgb: 228, 230, 235; }
+
+/* 单元默认选项颜色
+   —— 由 passage 的 Tag 决定：#passages 带 data-unit="u1" 时生效
+   —— 与 .choice-red 等预设互不干扰 */
+#passages[data-unit="u1"] { --choice-color: #ffd479; --choice-rgb: 255, 212, 121; }
+#passages[data-unit="u2"] { --choice-color: #df7777; --choice-rgb: 223, 119, 119; }
+#passages[data-unit="u3"] { --choice-color: #8baee0; --choice-rgb: 139, 174, 224; }
+#passages[data-unit="u4"] { --choice-color: #8fbb9a; --choice-rgb: 143, 187, 154; }
+#passages[data-unit="u5"] { --choice-color: #e4e6eb; --choice-rgb: 228, 230, 235; }
+
 
 /* 选项：常态统一黑白；底部为箭头预留空间，防止选中时跳动 */
 #passages a.link-internal {
@@ -304,7 +342,6 @@ body {
     --option-text: #000000;
     --arrow-edge: #000000;
     --option-border: #ffffff;
-    --option-shadow: #ffffff;
     --arrow-visible: visible;
     box-shadow: inset 0 2px 0 #ffffff, inset 0 -1px 0 var(--panel-light);
     transform: translateY(1px);
@@ -327,11 +364,7 @@ body {
         --option-text: #000000;
         --arrow-edge: #000000;
         --option-border: #ffffff;
-        --option-shadow: #ffffff;
         --arrow-visible: visible;
-        background: var(--choice-accent);
-        color: #000000;
-        border-color: #ffffff;
         box-shadow: inset 0 2px 0 #ffffff, inset 0 -1px 0 var(--panel-light);
         transform: translateY(1px);
     }
@@ -354,7 +387,7 @@ body {
     text-align: center;
 }
 .sep { width: 58%; margin: 1.7rem auto; height: 2px; border: 0; background: repeating-linear-gradient(90deg,#ffffff 0 6px,transparent 6px 10px); }
-.muted { color: var(--text-muted); font-size: .9em; }
+.muted { color: var(--text-muted); font-family: var(--font-pixel); font-size: .9em; }
 .notice { color: #ffffff; font-weight: 600; }
 .endcard {
     box-sizing: border-box;
@@ -369,7 +402,7 @@ body {
     text-align: center;
 }
 .endcard .end-label { color: var(--text-muted); font-family: var(--font-pixel); font-size: 1.1em; letter-spacing: .25em; text-indent: .25em; }
-.endcard .end-title { margin-top: .75em; color: var(--text-title); font-size: 1.25em; font-weight: 500; line-height: 1.5; letter-spacing: .08em; }
+.endcard .end-title { margin-top: .75em; color: var(--text-title); font-family: var(--font-pixel); font-size: 1.25em; font-weight: 500; line-height: 1.5; letter-spacing: .08em; }
 
 /* ========================================
    SugarCube 弹窗（Dialog）像素风统一
@@ -429,9 +462,12 @@ body {
 	text-align: left;       /* 引擎默认居中，这里改左对齐 */
 	text-transform: none;   /* 引擎默认全大写，这里关掉 */
 }
+
+/* 内容区：字体、行距和你正文一致，内容长了可滚动 */
 #ui-dialog-body {
 	flex: 1 1 auto;
 	min-height: 0;
+	max-height: 62vh;
 	box-sizing: border-box;
 	margin: 0;
 	padding: 1.2rem 1.2rem 1.5rem;
@@ -447,6 +483,23 @@ body {
 	line-height: 1.85;
 	text-align: left;
 }
+#ui-dialog-body p { margin: 0 0 1em; }
+#ui-dialog-body p:last-child { margin-bottom: 0; }
+#ui-dialog-body h2,
+#ui-dialog-body h3 {
+	margin: 0 0 .8em;
+	padding: 0;
+	border: 0;
+	color: var(--text-title);
+	font-family: var(--font-pixel);
+	font-size: 1.05em;
+	font-weight: 500;
+	letter-spacing: .08em;
+}
+#ui-dialog-body ul,
+#ui-dialog-body ol { margin: 0 0 1em; padding-left: 1.4em; }
+#ui-dialog-body li { margin: .3em 0; }
+#ui-dialog-body a { color: var(--gold); }
 
 /* 关闭按钮：改成像素方块，悬停变金色 */
 #ui-dialog-close {
@@ -476,36 +529,6 @@ body {
 	color: #000000;
 }
 
-/* 内容区：字体、行距和你正文一致，内容长了可滚动 */
-#ui-dialog-body {
-	box-sizing: border-box;
-	max-height: 62vh;
-	margin: 0;
-	padding: 1.2rem 1.2rem 1.5rem;
-	overflow-y: auto;
-	background: transparent;
-	color: var(--text);
-	font-family: var(--font-body);
-	font-size: 1em;
-	line-height: 1.85;
-	text-align: left;
-}
-#ui-dialog-body p { margin: 0 0 1em; }
-#ui-dialog-body p:last-child { margin-bottom: 0; }
-#ui-dialog-body h2,
-#ui-dialog-body h3 {
-	margin: 0 0 .8em;
-	padding: 0;
-	border: 0;
-	color: var(--text-title);
-	font-size: 1.05em;
-	font-weight: 500;
-	letter-spacing: .08em;
-}
-#ui-dialog-body ul,
-#ui-dialog-body ol { margin: 0 0 1em; padding-left: 1.4em; }
-#ui-dialog-body li { margin: .3em 0; }
-#ui-dialog-body a { color: var(--gold); }
 /* ==========================================================
    侧栏
    ========================================================== */
@@ -518,6 +541,7 @@ body {
     --sb-line-dim:  #3a3a3a;   /* 暗描边 */
     --sb-ink:       #e8e8e8;   /* 文字 */
     --sb-ink-dim:   #8b8b8b;   /* 次要文字 */
+    --sb-red:       #e58a8a;   /* 怪谈浅红（HUD 用） */
     --sb-pad:       14px;      /* 侧栏内边距 */
     --sb-edge:      6px;       /* 右侧像素双线宽度 */
 }
@@ -533,19 +557,6 @@ body {
     border: 0;
     color: var(--sb-ink);
     font-family: var(--font-pixel);
-}
-
-#ui-bar::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: var(--sb-edge);
-    height: 4px;
-    background: repeating-linear-gradient(90deg, var(--sb-line) 0 4px, transparent 4px 8px);
-    opacity: .55;
-    pointer-events: none;
-    z-index: 4;
 }
 
 #ui-bar::after {
@@ -569,25 +580,9 @@ body {
     overflow-wrap: anywhere;
 }
 
-/* ---------- 2. 标题---------- */
+/* ---------- 2. 标题：不显示 ---------- */
 #ui-bar #story-title {
-    margin: 0 0 1.1em;
-    padding: 0;
-    color: var(--sb-line);
-    font-size: 1.06em;
-    font-weight: 500;
-    line-height: 1.4;
-    letter-spacing: .2em;
-    text-indent: .2em;          /* 抵消末字多出的字距，保持视觉居中 */
-    text-align: center;
-}
-
-#ui-bar #story-subtitle,
-#ui-bar #story-author {
-    color: var(--sb-ink-dim);
-    font-size: .85em;
-    letter-spacing: .12em;
-    text-align: center;
+    display: none;
 }
 
 /* ---------- 3. 菜单：像素方块按钮 ---------- */
@@ -673,8 +668,9 @@ body {
     }
 }
 
-/* ---------- 4. 折叠按钮：像素汉堡块 ---------- */
+/* ---------- 4. 折叠按钮：像素汉堡块（3 道横线） ---------- */
 #ui-bar #ui-bar-toggle {
+    --sb-mark: var(--sb-line);
     position: absolute;
     top: 10px;
     right: var(--sb-pad);
@@ -692,26 +688,31 @@ body {
     cursor: pointer;
 }
 
-#ui-bar #ui-bar-toggle::before,
-#ui-bar #ui-bar-toggle::after {
+/* 三道横线：一个伪元素 + 条纹渐变画出来，不依赖 box-shadow */
+#ui-bar #ui-bar-toggle::before {
     content: "";
     position: absolute;
-    left: 5px;
-    right: 5px;
-    height: 2px;
-    background: var(--sb-line);
+    top: 50%;
+    left: 50%;
+    width: 12px;
+    height: 12px;
+    margin: -6px 0 0 -6px;
+    background-image: repeating-linear-gradient(
+        180deg,
+        var(--sb-mark) 0 2px,
+        transparent 2px 5px
+    );
+    box-shadow: none;
 }
 
-#ui-bar #ui-bar-toggle::before {
-    top: 6px;
-    box-shadow: 0 4px 0 var(--sb-line);
-}
-
+/* 关掉另一个伪元素，防止别的样式表往这里塞东西 */
 #ui-bar #ui-bar-toggle::after {
-    bottom: 6px;
+    content: none;
 }
 
-#ui-bar #ui-bar-toggle:hover {
+/* 悬停 / 焦点 / 按下：反色 */
+#ui-bar #ui-bar-toggle:is(:hover, :focus-visible, :active) {
+    --sb-mark: #000;
     background: var(--sb-line);
     border-color: var(--sb-line);
     box-shadow: inset 0 0 0 2px var(--sb-line), inset 0 0 0 4px #000;
@@ -776,37 +777,25 @@ body {
     #ui-bar { z-index: 50; }
     #ui-bar.stowed { height: 3rem; background: transparent; border-color: transparent; pointer-events: none; }
     #ui-bar.stowed #ui-bar-toggle { pointer-events: auto; background: var(--panel-bg); }
-    #passages { width: 100%; max-width: none; padding: 3.4rem 14px 4rem; font-size: 15px; line-height: 1.85; letter-spacing: .015em; }
-    #passages p { margin-bottom: 1.15em; }
+    #passages { max-width: none; padding: 3.4rem 14px 4rem; font-size: 16px; line-height: 2; letter-spacing: 1px; }
     .narration, .dlg { margin: 1.1rem 0; padding: 1.2rem .9rem; }
     .dlg { padding-bottom: 1.8rem; }
     .dlg-text { line-height: 1.8; }
     .chap { margin: .5rem 0 1.4rem; font-size: 1.3em; }
-    #passages a.link-internal { margin: .65rem 0; padding: .8em .85em 1.4em; min-height: 54px; font-size: 1em; }
     .choices { margin-top: 1.25rem; }
     .sep { width: 65%; margin: 1.4rem auto; }
     .endcard { margin: 2rem auto 1.5rem; padding: 1.5rem 1rem; }
 }
 @media (max-width: 360px) {
-    #passages { padding-inline: 10px; font-size: 14px; }
+    #passages { padding-inline: 10px; }
     .narration, .dlg { padding-inline: .75rem; }
     .dlg::before { right: 8px; }
     .dlg::after { right: 10px; }
-}
-@media (prefers-reduced-motion: reduce) {
-    #passages a.link-internal:is(:active, .is-pressed) { transform: none; }
-    .dlg::before, .dlg::after { animation: none; }
 }
 
 /* ==========================================================
    侧栏 HUD
    ========================================================== */
-
-
-:root {
-	/* 怪谈浅红 */
-	--sb-red: #e58a8a;
-}
 
 /* ---------- HUD 容器 ---------- */
 #ui-bar-body .hud {
@@ -832,7 +821,6 @@ body {
 }
 
 #ui-bar-body .sb-hudrow__label {
-	color: var(--sb-ink-dim);
 	white-space: nowrap;
 }
 
@@ -873,15 +861,11 @@ body {
 	color: var(--sb-red);
 }
 
-#ui-bar-body .sb-hudrow--tales .sb-hudrow__num::before,
-#ui-bar-body .sb-hudrow--tales .sb-hudrow__num::after {
-	border-color: currentColor;
-}
-
 #ui-bar-body .sb-hudrow--tales .sb-hudrow__max {
 	color: var(--sb-red);
 	opacity: .65;
 }
+
 /* ==========================================================
    菜单里的背包按钮（#menu-bag）
    ========================================================== */
@@ -918,24 +902,11 @@ body {
 	touch-action: manipulation;
 }
 
-/* 图标不再占用排版空间（视觉上仍由 ::before 的 6x6 像素块与其他项统一） */
+/* 按钮里的图标（.sb-ico）当前不使用，左侧统一由 ::before 的 6x6 方块表示。
+   以后若想显示图标：删掉下面的 display:none，并给 .sb-ico 补回定位样式即可。 */
 #ui-bar #menu li > button.sb-menu-btn > .sb-ico {
-	position: absolute;
-	left: 11px;
-	top: 50%;
-	width: 6px;
-	height: 6px;
-	margin: -3px 0 0 0;
-	transform: none;
-	background-size: contain;
-	background-repeat: no-repeat;
-	background-position: center;
-	pointer-events: none;
+	display: none;
 }
-
-/* 若确认不需要该图标，直接用这一条即可（更干净）：*/
-#ui-bar #menu li > button.sb-menu-btn > .sb-ico { display: none; }
-
 
 /* 左侧 6x6 像素指示块 */
 #ui-bar #menu li > button.sb-menu-btn::before {
@@ -972,11 +943,6 @@ body {
 	transform: translateY(1px);
 }
 
-/* 悬停时像素图标反色 */
-#ui-bar #menu li > button.sb-menu-btn:is(:hover, :focus-visible) .sb-ico {
-	filter: invert(1);
-}
-
 @media (hover: none), (pointer: coarse) {
 	#ui-bar #menu li > button.sb-menu-btn:hover:not(:active):not(:focus) {
 		--sb-mark: var(--sb-line-dim);
@@ -985,9 +951,6 @@ body {
 		border-color: var(--sb-line-dim);
 		box-shadow: inset 0 0 0 2px #000;
 		transform: none;
-	}
-	#ui-bar #menu li > button.sb-menu-btn:hover:not(:active):not(:focus) .sb-ico {
-		filter: none;
 	}
 }
 
@@ -1029,14 +992,10 @@ body {
 
 #ui-dialog-body .bag-list .muted {
 	color: var(--sb-ink-dim, #8b8b8b);
+	font-family: var(--font-pixel);
 	font-size: .88em;
 }
 
-/* ---------- 降级 ---------- */
-@media (prefers-reduced-motion: reduce) {
-	#ui-bar-body .sb-hudrow.is-low .sb-hudrow__num { animation: none; }
-	#ui-bar #menu li > button.sb-menu-btn:active { transform: none; }
-}
 /* 立绘 */
 #sprite-stage {
 	position: fixed;
@@ -1048,42 +1007,52 @@ body {
 }
 #sprite-stage.right { left: auto; right: 0; }
 
+/* ===== 立绘尺寸：想调大小只改下面两行数值 ===== */
+:root {
+	/* 最高：屏高的 88%，最多 980px */
+	--sprite-max-h: min(88vh, 980px);
+	/* 最宽：屏宽的 34%，最多 420px */
+	--sprite-max-w: min(34vw, 420px);
+}
+
 #sprite-img {
-	height: 62vh;
-	max-height: 720px;
+	height: auto;                          /* 高度自动按图片比例算 */
 	width: auto;
+	max-height: var(--sprite-max-h);       /* 高度天花板 */
+	max-width: var(--sprite-max-w);        /* 宽度天花板 */
 	opacity: 0;
 	transition: opacity .3s ease;
 }
 #sprite-img.shown { opacity: 1; }
 
-.face-mark {
-	display: block;
-	height: 0;
-	overflow: hidden;
-	font-size: 0;      /* 新增：不让里面的文字占空间 */
-	line-height: 0;    /* 新增 */
-}
-@media (max-width: 760px) {
-	#sprite-img { height: 44vh; }
-}
-
-.form-mark {
-	display: block;
-	height: 0;
-	overflow: hidden;
-	font-size: 0;
-	line-height: 0;
-}
-
-/* bgm */
-
+/* 三种“标记”元素：不占空间、不显示文字 */
+.face-mark,
+.form-mark,
 .bgm-mark {
 	display: block;
 	height: 0;
 	overflow: hidden;
 	font-size: 0;
 	line-height: 0;
+}
+
+/* ===== 选项自动隐藏立绘：新增 ===== */
+.face-mark.auto-hide-mark {
+	display: inline-block;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	font-size: 0;
+	line-height: 0;
+	vertical-align: middle;
+}
+
+/* ---------- 降级：减少动效 ---------- */
+@media (prefers-reduced-motion: reduce) {
+	#passages a.link-internal:is(:active, .is-pressed) { transform: none; }
+	.dlg::before, .dlg::after { animation: none; }
+	#ui-bar-body .sb-hudrow.is-low .sb-hudrow__num { animation: none; }
+	#ui-bar #menu li > button.sb-menu-btn:active { transform: none; }
 }</style><script role="script" id="twine-user-script" type="text/twine-javascript">// ===== 背包 =====
 setup.openBag = function () {
 	var bag = State.variables.bag;
@@ -1109,8 +1078,7 @@ setup.openBag = function () {
 
 // 判定条件：兼容真值与字符串
 setup.hasBag = function () {
-	var v = State.variables.hasBag;
-	return v === true || v === "true";
+	return State.variables.hasBag === true || State.variables.hasBag === "true";
 };
 
 // 取菜单容器（#menu-story 不存在时安全创建；#menu 本身是 ul 时直接挂载）
@@ -1205,7 +1173,6 @@ setup.refreshBagMenu = function () {
 	if (window.jQuery) {
 		jQuery(document).on(":passagedisplay.sb-bag :storyready.sb-bag :passageend.sb-bag", refresh);
 	}
-	document.addEventListener(":passagedisplay", refresh);
 
 	boot();
 })();
@@ -1280,10 +1247,11 @@ setup.preloadFaces();
 
 /* 当前形态（$form 非法时退回第一个） */
 setup.faceForm = function (form) {
-	var f = form;
-	if (setup.FACE.forms.indexOf(f) === -1) { f = State.variables.form; }
-	if (setup.FACE.forms.indexOf(f) === -1) { f = setup.FACE.forms[0]; }
-	return f;
+	var forms = setup.FACE.forms;
+	if (forms.indexOf(form) !== -1) { return form; }
+	var f = State.variables.form;
+	if (forms.indexOf(f) !== -1) { return f; }
+	return forms[0];
 };
 
 /* 图片地址：form 可省略，省略时按当前形态 */
@@ -1479,13 +1447,57 @@ setup.holdFace = function () {
 	}
 })();
 
+/* ===== 选项自动隐藏立绘：新增 ===== */
+$(document).off(":passagerender.faceauto").on(":passagerender.faceauto", function (ev) {
+	var content = ev.content;
+	if (!content || typeof content.querySelectorAll !== "function") { return; }
+
+	/* 本段所有“可能是选项”的元素：
+	   [[...]] 和 <<link>> 生成 a.link-internal，<<button>> 生成 button.macro-button */
+	var opts = content.querySelectorAll("a.link-internal, button.macro-button");
+	if (!opts.length) { return; }
+
+	/* 从最后一个选项向前，收集“连在一起的选项组”
+	   中间的空白文字、<br>、注释都算分隔，不算打断 */
+	var node = opts[opts.length - 1];
+	var firstOpt = node;
+
+	while (node.previousSibling) {
+		var prev = node.previousSibling;
+
+		if (prev.nodeType === 3) {                     // 文本节点
+			if (prev.nodeValue.replace(/\s+/g, "") === "") { node = prev; continue; }
+			break;                                     // 有正文文字 → 停止
+		}
+		if (prev.nodeType === 8) { node = prev; continue; }                 // 注释
+		if (prev.nodeType === 1 && prev.tagName === "BR") { node = prev; continue; }  // 换行
+
+		if (prev.nodeType === 1 && prev.matches &&
+		    prev.matches("a.link-internal, button.macro-button")) {
+			firstOpt = prev;                           // 上一个也是选项 → 继续往前
+			node = prev;
+			continue;
+		}
+		break;
+	}
+
+	/* 在第一个选项前插入“隐藏立绘”标记（等于自动写 <<face "">>） */
+	var mark = document.createElement("span");
+	mark.className = "face-mark auto-hide-mark";
+	firstOpt.parentNode.insertBefore(mark, firstOpt);
+});
+
 /* bgm相关 */
 setup.bgmSrc = {
-	bgm_title:"music/title.mp3",
-	bgm_sunset:"music/sunset.mp3",
-	bgm_drunken_dream:"music/drunken_dream.mp3",
-  	bgm_meat_corridor:"music/meat_corridor.mp3",
-  	bgm_chase1:"music/chase1.mp3",
+	bgm_01:"music/01.mp3",
+	bgm_02:"music/02.mp3",
+  	bgm_03:"music/03.mp3",
+	bgm_04:"music/04.mp3",
+	bgm_05:"music/05.mp3",
+	bgm_06:"music/06.mp3",
+	bgm_07:"music/07.mp3",
+	bgm_08:"music/08.mp3",
+	bgm_09:"music/09.mp3",	
 };
 
 setup.bgmEl = {};
@@ -1613,24 +1625,33 @@ setup.bgmPreLoad = function (id, retried) {
 	if (!el) { s.fail += 1; setup.bgmPreCheck(); return; }
 
 	var settled = false;
+	var timer = null;
 
-	var ok = function () {
+	function cleanup() {
+		el.removeEventListener("canplaythrough", ok);
+		el.removeEventListener("error", bad);
+		if (timer) { clearTimeout(timer); timer = null; }
+	}
+
+	function ok() {
 		if (settled) { return; }
 		settled = true;
+		cleanup();
 		s.ok += 1;
 		setup.bgmPreCheck();
-	};
+	}
 
-	var bad = function () {
+	function bad() {
 		if (settled) { return; }
 		settled = true;
+		cleanup();
 		if (!retried) {
 			setTimeout(function () { setup.bgmPreLoad(id, true); }, 3000);
 			return;
 		}
 		s.fail += 1;
 		setup.bgmPreCheck();
-	};
+	}
 
 	el.addEventListener("canplaythrough", ok, { once: true });
 	el.addEventListener("error", bad, { once: true });
@@ -1639,7 +1660,7 @@ setup.bgmPreLoad = function (id, retried) {
 
 	try { el.load(); } catch (e) { bad(); return; }
 
-	setTimeout(function () {
+	timer = setTimeout(function () {
 		if (el.readyState >= 3) { ok(); } else { bad(); }
 	}, 25000);
 };
@@ -1725,7 +1746,9 @@ setup.onBgmScroll = function () {
 	});
 };
 
-$(window).on("scroll resize", function () { setup.onBgmScroll(); });
+$(window).off(".sb-bgm").on("scroll.sb-bgm resize.sb-bgm", function () {
+	setup.onBgmScroll();
+});
 
 $(document).on(':passagedisplay', function () {
 	setTimeout(function () { setup.syncBgm(); }, 0);
@@ -1791,7 +1814,29 @@ $(document).on(':passagedisplay', function () {
             a.click();
         }, FLASH_MS);
     }, true);
-})();</script><tw-passagedata pid="1" name="D1" tags="" position="650,0" size="100,100">&lt;&lt;bgm &quot;bgm_drunken_dream&quot;&gt;&gt;  
+})();
+
+/* ========================================
+   单元默认选项颜色（使用 tag）
+   —— 标签格式：u + 数字，如 u1、u2、u3
+   —— 新增单元只需在样式表修改
+   ======================================== */
+var UNIT_TAG_RULE = /^u\d+$/;   // “u 开头 + 数字”算单元标签；想换前缀就改这里的 u
+
+$(document).on(':passageinit', function (ev) {
+    var title   = ev.passage ? ev.passage.title : State.passage;
+    var passage = Story.get(title);
+    var tags    = passage ? passage.tags : [];
+
+    var unit = '';                        // 先预设为“没有单元”
+    for (var i = 0; i < tags.length; i++) {
+        if (UNIT_TAG_RULE.test(tags[i])) {
+            unit = tags[i];               // 找到单元标签就记下来
+            break;
+        }
+    }
+    $('#passages').attr('data-unit', unit);   // 有就写名字，没有就写空
+});</script><tw-tag name="2" color="yellow"></tw-tag><tw-tag name="u2" color="green"></tw-tag><tw-tag name="uu" color="blue"></tw-tag><tw-passagedata pid="1" name="D1" tags="" position="650,0" size="100,100">&lt;&lt;bgm &quot;bgm_01&quot;&gt;&gt;  
 一望无际的蔚蓝的天空。
 那道稀薄的云，是飞机的轨迹。
 换句话来说，是飞机的排泄物或者呕吐物。
@@ -1858,7 +1903,7 @@ $(document).on(':passagedisplay', function () {
 &lt;&lt;say &quot;我&quot; &quot;总有一种不祥的预感。&quot;&gt;&gt;
 长廊里堆满了血肉组成的各种杂物，往前走会很困难。
 &lt;&lt;say &quot;弥生稚子&quot; &quot;这里不会有追逐战吧？&quot;&gt;&gt;
-&lt;&lt;bgm &quot;bgm_chase1&quot;&gt;&gt; 
+&lt;&lt;bgm &quot;bgm_03&quot;&gt;&gt; 
 她话音刚落，一声怒吼传来，伴随着什么炸开的声响。因为炸开的东西肯定是血肉，所以那声响有种粘嗒嗒的质感。
 爆炸来自我们身后，弥生稚子的马尾被爆炸带来的风向前吹。
 箭头的意味，所以……
@@ -2131,7 +2176,7 @@ $(document).on(':passagedisplay', function () {
 一楼还有一排实验室，实验室的门口是几片草地。虽然不知道为什么这里要有草地……
 想到草地，我理所应当地往那里看了一眼。里面好像有什么东西？
 [[不关我事-&gt;D1A9]]
-[[去看看-&gt;D1B9]]</tw-passagedata><tw-passagedata pid="14" name="D1=2_" tags="" position="1100,1025" size="100,100">&lt;&lt;bgmstop&gt;&gt;  
+[[去看看-&gt;D1B9]]</tw-passagedata><tw-passagedata pid="14" name="D1=2_" tags="u2" position="1100,1025" size="100,100">&lt;&lt;bgmstop&gt;&gt;  
 我深吸一口气，也试着挤进那条缝隙里。
 似乎是因为血有润滑的作用，挤进去的时候异常顺利。
 不过这么多黏黏糊糊的液体，真的只有血吗？
@@ -2189,7 +2234,7 @@ $(document).on(':passagedisplay', function () {
 &lt;&lt;say &quot;肉阶梯&quot; &quot;啪嗒。&quot;&gt;&gt;
 ……不，还不算习惯。
 &lt;&lt;say &quot;弥生稚子&quot; &quot;哎？那个是什么东西？&quot;&gt;&gt;
-我闻声向前望去。前面有很多人形肉块，还好看起来似乎并不会动。
+我闻声向前望去。前面的阶梯两边有很多人形肉块，还好看起来似乎并不会动。
 &lt;&lt;say &quot;我&quot; &quot;……要靠近它们吗？&quot;&gt;&gt;
 &lt;&lt;say &quot;弥生稚子&quot; &quot;肯定呀。前面也没有别的路了。&quot;&gt;&gt;
 &lt;&lt;say &quot;我&quot; &quot;虽然的确是这样……&quot;&gt;&gt;
@@ -2342,7 +2387,7 @@ $(document).on(':passagedisplay', function () {
 
 
 
-&lt;&lt;bgm &quot;bgm_sunset&quot;&gt;&gt;  
+&lt;&lt;bgm &quot;bgm_08&quot;&gt;&gt;  
 走到湖边的时候，刚好有一阵风吹过。
 昏黄的光线刺进夏偎雪的头发里。她好像长出了金发，于是看起来和弥生稚子更像了。
 夕阳带来的暖意让我开始放下警惕心。
@@ -3696,7 +3741,7 @@ $(document).on(':passagedisplay', function () {
 弥生稚子……
 金发的少女，白裙轻浮地随着风微微摆动。她的发尾不明所以地、轻飘飘地翘了起来。
 我陷入梦境。
-[[回到标题-&gt;标题]]</tw-passagedata><tw-passagedata pid="49" name="D1B1_" tags="" position="1000,400" size="100,100">&lt;&lt;set $returnTo to State.passage&gt;&gt;
+[[回到标题-&gt;标题]]</tw-passagedata><tw-passagedata pid="49" name="D1B1_" tags="u2" position="1000,400" size="100,100">&lt;&lt;set $returnTo to State.passage&gt;&gt;
 &lt;&lt;say &quot;我&quot; &quot;没有，我开玩笑的……不过你到底是谁啊。&quot;&gt;&gt;
 &lt;&lt;say &quot;义务人&quot; &quot;那么就当我是普通的新手教程npc吧。你可以将你眼前的一切视作解密游戏，现在你的目标是离开这个教室。&quot;&gt;&gt;
 &lt;&lt;form &quot;game&quot;&gt;&gt;
@@ -3800,7 +3845,7 @@ $(document).on(':passagedisplay', function () {
 [[输入密码-&gt;D1A2_]]
 [[寻求义务人的帮助-&gt;D1B2_]]
 &lt;/div&gt;
-[[离开这个教室-&gt;D1C2_]]</tw-passagedata><tw-passagedata pid="51" name="D1B2" tags="" position="875,275" size="100,100">虽然我的确很在乎会不会旷课……但是大概只是梦吧？为什么在做梦里还要在意这种事情啊。
+[[离开这个教室-&gt;D1C2_]]</tw-passagedata><tw-passagedata pid="51" name="D1B2" tags="u2" position="875,275" size="100,100">虽然我的确很在乎会不会旷课……但是大概只是梦吧？为什么在做梦里还要在意这种事情啊。
 &lt;&lt;say &quot;我&quot; &quot;当然是留在游戏的世界里了。&quot;&gt;&gt;
 &lt;&lt;form &quot;game&quot;&gt;&gt;
 &lt;&lt;face &quot;smile&quot;&gt;&gt;
@@ -3860,7 +3905,7 @@ $(document).on(':passagedisplay', function () {
 
 
 
-&lt;&lt;bgm &quot;bgm_meat_corridor&quot;&gt;&gt;   
+&lt;&lt;bgm &quot;bgm_02&quot;&gt;&gt;   
 打开那扇门，我们来到一个血肉构成的……教室？
 &lt;&lt;say &quot;肉椅子&quot; &quot;是教室哦~&quot;&gt;&gt;
 &lt;&lt;say &quot;肉黑板&quot; &quot;是教室哦。&quot;&gt;&gt;
@@ -4375,6 +4420,7 @@ $(document).on(':passagedisplay', function () {
 
 	&lt;div class=&quot;sb-hudrow sb-hudrow--tales&quot;&gt;
 		&lt;span class=&quot;sb-ico sb-ico--note&quot; aria-hidden=&quot;true&quot;&gt;&lt;/span&gt;
+		&lt;span class=&quot;sb-hudrow__label&quot;&gt;怪谈&lt;/span&gt;
 		&lt;span class=&quot;sb-hudrow__num&quot;&gt;&lt;&lt;= $tales&gt;&gt;&lt;span class=&quot;sb-hudrow__max&quot;&gt;/5&lt;/span&gt;&lt;/span&gt;
 	&lt;/div&gt;
 
@@ -4447,7 +4493,52 @@ $(document).on(':passagedisplay', function () {
 &lt;&lt;set $bgm to &quot;&quot;&gt;&gt;
 &lt;&lt;widget &quot;bgm&quot;&gt;&gt;&lt;span class=&quot;bgm-mark&quot;&gt;&lt;&lt;= $args.join(&quot;|&quot;)&gt;&gt;&lt;/span&gt;&lt;&lt;/widget&gt;&gt;
 &lt;&lt;widget &quot;bgmstop&quot;&gt;&gt;&lt;span class=&quot;bgm-mark&quot;&gt;stop&lt;/span&gt;&lt;&lt;/widget&gt;&gt;
-&lt;&lt;widget &quot;bgmplay&quot;&gt;&gt;&lt;&lt;run setup.playBgm($args[0], $args[1])&gt;&gt;&lt;&lt;/widget&gt;&gt;</tw-passagedata><tw-passagedata pid="72" name="StoryMenu" tags="" position="100,0" size="100,100"></tw-passagedata><tw-passagedata pid="73" name="te前置" tags="" position="1125,475" size="100,100">&lt;&lt;bgm &quot;bgm_title&quot;&gt;&gt;
+&lt;&lt;widget &quot;bgmplay&quot;&gt;&gt;&lt;&lt;run setup.playBgm($args[0], $args[1])&gt;&gt;&lt;&lt;/widget&gt;&gt;
+
+&lt;&lt;script&gt;&gt;
+/* ===== 侧栏 / 弹窗：英文改中文 ===== */
+(function () {
+	/* 想再加词，就在这里加一行：&#39;英文小写&#39;: &#39;中文&#39; */
+	var WORD_MAP = {
+		&#39;saves&#39;:    &#39;存档&#39;,
+		&#39;restart&#39;:  &#39;重新开始&#39;,
+		&#39;continue&#39;: &#39;继续&#39;
+	};
+
+	function localize(root) {
+		if (!root) { return; }
+		var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null, false);
+		var list = [];
+		while (walker.nextNode()) { list.push(walker.currentNode); }
+
+		list.forEach(function (node) {
+			var parent = node.parentNode;
+			if (!parent || parent.nodeName === &#39;SCRIPT&#39; || parent.nodeName === &#39;STYLE&#39;) { return; }
+
+			var raw = node.nodeValue;
+			var key = raw.trim().toLowerCase();
+			if (key &amp;&amp; WORD_MAP.hasOwnProperty(key)) {
+				node.nodeValue = raw.replace(raw.trim(), WORD_MAP[key]);
+			}
+		});
+	}
+
+	/* 进入段落：扫侧栏 */
+	jQuery(document).on(&#39;:passagedisplay&#39;, function () {
+		setTimeout(function () { localize(document.getElementById(&#39;ui-bar&#39;)); }, 0);
+	});
+
+	/* 弹窗打开：扫弹窗 */
+	jQuery(document).on(&#39;:dialogopened&#39;, function () {
+		setTimeout(function () { localize(document.getElementById(&#39;ui-dialog&#39;)); }, 0);
+	});
+
+	/* 弹窗里点了东西会重画（比如存了一次档），重画后再扫一遍 */
+	jQuery(document).on(&#39;click&#39;, &#39;#ui-dialog&#39;, function () {
+		setTimeout(function () { localize(document.getElementById(&#39;ui-dialog&#39;)); }, 30);
+	});
+})();
+&lt;&lt;/script&gt;&gt;</tw-passagedata><tw-passagedata pid="72" name="StoryMenu" tags="" position="100,0" size="100,100"></tw-passagedata><tw-passagedata pid="73" name="te前置" tags="" position="1125,475" size="100,100">&lt;&lt;bgm &quot;bgm_04&quot;&gt;&gt;
 （一个游戏主界面，图图还没画好）
 我点击了开始游戏，然后什么都没发生。
 不信邪，又点击了几次，还是没发生。
@@ -4477,7 +4568,7 @@ $(document).on(':passagedisplay', function () {
 我也快步跟上她。
 &lt;&lt;face &quot;&quot;&gt;&gt;
 &lt;&lt;bgmstop&gt;&gt;       
-[[继续-&gt;D1=1_]]</tw-passagedata><tw-passagedata pid="74" name="书架" tags="" position="1200,300" size="100,100">&lt;&lt;set _first to not $explored.includes(&quot;书架&quot;)&gt;&gt;
+[[继续-&gt;D1=1_]]</tw-passagedata><tw-passagedata pid="74" name="书架" tags="u2" position="1200,300" size="100,100">&lt;&lt;set _first to not $explored.includes(&quot;书架&quot;)&gt;&gt;
 &lt;&lt;if _first&gt;&gt;&lt;&lt;markSpot &quot;书架&quot;&gt;&gt;&lt;&lt;/if&gt;&gt;
 
 &lt;&lt;if _first&gt;&gt;
@@ -4517,7 +4608,7 @@ $(document).on(':passagedisplay', function () {
 去看看别的地方吧。
 &lt;&lt;/if&gt;&gt;
 
-&lt;&lt;ret&gt;&gt;</tw-passagedata><tw-passagedata pid="75" name="右边的课桌" tags="" position="1100,200" size="100,100">&lt;&lt;set _first to not $explored.includes(&quot;右边的课桌&quot;)&gt;&gt;
+&lt;&lt;ret&gt;&gt;</tw-passagedata><tw-passagedata pid="75" name="右边的课桌" tags="u2" position="1100,200" size="100,100">&lt;&lt;set _first to not $explored.includes(&quot;右边的课桌&quot;)&gt;&gt;
 &lt;&lt;if _first&gt;&gt;&lt;&lt;markSpot &quot;右边的课桌&quot;&gt;&gt;&lt;&lt;/if&gt;&gt;
 
 &lt;&lt;if _first&gt;&gt;
@@ -4554,7 +4645,7 @@ $(document).on(':passagedisplay', function () {
 去看看别的地方吧。
 &lt;&lt;/if&gt;&gt;
 
-&lt;&lt;ret&gt;&gt;</tw-passagedata><tw-passagedata pid="76" name="地面" tags="" position="1000,300" size="100,100">&lt;&lt;set _first to not $explored.includes(&quot;地面&quot;)&gt;&gt;
+&lt;&lt;ret&gt;&gt;</tw-passagedata><tw-passagedata pid="76" name="地面" tags="u2" position="1000,300" size="100,100">&lt;&lt;set _first to not $explored.includes(&quot;地面&quot;)&gt;&gt;
 &lt;&lt;if _first&gt;&gt;&lt;&lt;markSpot &quot;地面&quot;&gt;&gt;&lt;&lt;/if&gt;&gt;
 
 &lt;&lt;if _first&gt;&gt;
@@ -4591,7 +4682,7 @@ $(document).on(':passagedisplay', function () {
 去看看别的地方吧。
 &lt;&lt;/if&gt;&gt;
 
-&lt;&lt;ret&gt;&gt;</tw-passagedata><tw-passagedata pid="77" name="左边的课桌" tags="" position="1000,200" size="100,100">&lt;&lt;set _first to not $explored.includes(&quot;左边的课桌&quot;)&gt;&gt;
+&lt;&lt;ret&gt;&gt;</tw-passagedata><tw-passagedata pid="77" name="左边的课桌" tags="u2" position="1000,200" size="100,100">&lt;&lt;set _first to not $explored.includes(&quot;左边的课桌&quot;)&gt;&gt;
 &lt;&lt;if _first&gt;&gt;&lt;&lt;markSpot &quot;左边的课桌&quot;&gt;&gt;&lt;&lt;/if&gt;&gt;
 
 &lt;&lt;if _first&gt;&gt;
@@ -4636,7 +4727,7 @@ $(document).on(':passagedisplay', function () {
 &lt;&lt;/if&gt;&gt;
 
 &lt;&lt;ret&gt;&gt;</tw-passagedata><tw-passagedata pid="78" name="帮助内容" tags="" position="100,100" size="100,100">本游戏为twine游戏，可随时在左侧边栏进行存档/读档、回退游戏进度。
-网页版游戏的bgm素材存放于GitHub，无法加载请开启vpn游玩。</tw-passagedata><tw-passagedata pid="79" name="弥生稚子" tags="" position="1000,100" size="100,100">&lt;&lt;set _first to not $explored.includes(&quot;弥生稚子&quot;)&gt;&gt;
+网页版游戏的bgm素材存放于GitHub，无法加载请开启vpn游玩。</tw-passagedata><tw-passagedata pid="79" name="弥生稚子" tags="u2" position="1000,100" size="100,100">&lt;&lt;set _first to not $explored.includes(&quot;弥生稚子&quot;)&gt;&gt;
 &lt;&lt;if _first&gt;&gt;&lt;&lt;markSpot &quot;弥生稚子&quot;&gt;&gt;&lt;&lt;/if&gt;&gt;
 
 &lt;&lt;if _first&gt;&gt;
@@ -4675,10 +4766,31 @@ $(document).on(':passagedisplay', function () {
 &lt;&lt;face &quot;&quot;&gt;&gt;
 &lt;&lt;/if&gt;&gt;
 
-&lt;&lt;ret&gt;&gt;</tw-passagedata><tw-passagedata pid="80" name="愤怒" tags="" position="1200,1000" size="100,100">&lt;&lt;say &quot;肉雕像&quot; &quot;果然最麻烦了！&quot;&gt;&gt;
+&lt;&lt;ret&gt;&gt;</tw-passagedata><tw-passagedata pid="80" name="愤怒" tags="u2" position="1200,1000" size="100,100">&lt;&lt;say &quot;肉雕像&quot; &quot;果然最麻烦了！&quot;&gt;&gt;
 &lt;&lt;say &quot;肉雕像&quot; &quot;统统给我去死！去死！&quot;&gt;&gt;
 &lt;&lt;say &quot;肉雕像&quot; &quot;该死的是你才对吧？！&quot;&gt;&gt;
-&lt;&lt;say &quot;肉雕像&quot; &quot;我要杀了你们，我一定要杀了你们……&quot;&gt;&gt;</tw-passagedata><tw-passagedata pid="81" name="标题" tags="" position="475,0" size="100,100">&lt;h1 style=&quot;text-align:center;margin-top:4rem&quot;&gt;解体日与明晰梦
+&lt;&lt;say &quot;肉雕像&quot; &quot;我要杀了你们，我一定要杀了你们……&quot;&gt;&gt;
+&lt;&lt;say &quot;肉雕像&quot; &quot;全是你的错，全是你们的错！&quot;&gt;&gt;
+&lt;&lt;say &quot;肉雕像&quot; &quot;总有一天我会复仇的……&quot;&gt;&gt;
+这些肉块发出的声音似乎不太妙。
+又要逃跑了吗？
+我下意识地放轻了脚步。
+&lt;&lt;say &quot;肉阶梯&quot; &quot;啪嗒……啪嗒……&quot;&gt;&gt;
+好像没什么意义……
+不过这些肉块好像并不在意我和弥生稚子，只是自顾自地叫骂着。
+&lt;&lt;say &quot;弥生稚子&quot; &quot;它们看起来应该没什么威胁。因为我们不是它们恨的人？&quot;&gt;&gt;
+&lt;&lt;say &quot;我&quot; &quot;……那它们还挺通情达理的。&quot;&gt;&gt;
+我和弥生稚子在肉块的咒骂声中慢慢前进。阶梯似乎还想和我们说些什么，但是肉块的声音太大，将它们的声音盖了过去。
+&lt;&lt;say &quot;弥生稚子&quot; &quot;究竟是什么让它们这么生气呢……&quot;&gt;&gt;
+&lt;&lt;say &quot;我&quot; &quot;也许没有理由吧？&quot;&gt;&gt;
+毕竟这个游戏世界里到处都是无厘头的事情。
+&lt;&lt;say &quot;弥生稚子&quot; &quot;但是这种好像在针对某人某事的愤怒，一定是有由来的。&quot;&gt;&gt;
+&lt;&lt;say &quot;我&quot; &quot;有由来也不能这样一直骂人吧……&quot;&gt;&gt;
+似乎是听到了什么不得了的话，弥生稚子突然回过头来看我。
+她苍白的面容因为光线的颜色而有了血色。背着光的她的金色瞳仁好像能自己发光一样。
+&lt;&lt;say &quot;弥生稚子&quot; &quot;假如那是真的很过分的事情？比如，能让一个正常的人变成像这样的肉块。&quot;&gt;&gt;
+&lt;&lt;say &quot;弥生稚子&quot; &quot;这样也不能去咒骂他？&quot;&gt;&gt;
+</tw-passagedata><tw-passagedata pid="81" name="标题" tags="" position="475,0" size="100,100">&lt;h1 style=&quot;text-align:center;margin-top:4rem&quot;&gt;解体日与明晰梦
 demo（V0.1.3）&lt;/h1&gt;
 
 音乐加载进度：&lt;div id=&quot;bgm-load&quot;&gt;&lt;/div&gt;
@@ -4701,7 +4813,7 @@ demo（V0.1.3）&lt;/h1&gt;
 	Dialog.setup(&quot;帮助&quot;);
 	Dialog.wiki(Story.get(&quot;帮助内容&quot;).text);
 	Dialog.open();
-&lt;&lt;/script&gt;&gt;&lt;&lt;/link&gt;&gt;&lt;/span&gt;</tw-passagedata><tw-passagedata pid="82" name="空气" tags="" position="1100,300" size="100,100">&lt;&lt;set _first to not $explored.includes(&quot;空气&quot;)&gt;&gt;
+&lt;&lt;/script&gt;&gt;&lt;&lt;/link&gt;&gt;&lt;/span&gt;</tw-passagedata><tw-passagedata pid="82" name="空气" tags="u2" position="1100,300" size="100,100">&lt;&lt;set _first to not $explored.includes(&quot;空气&quot;)&gt;&gt;
 &lt;&lt;if _first&gt;&gt;&lt;&lt;markSpot &quot;空气&quot;&gt;&gt;&lt;&lt;/if&gt;&gt;
 
 &lt;&lt;if _first&gt;&gt;
@@ -4736,7 +4848,7 @@ demo（V0.1.3）&lt;/h1&gt;
 ……去看看别的地方吧。
 &lt;&lt;/if&gt;&gt;
 
-&lt;&lt;ret&gt;&gt;</tw-passagedata><tw-passagedata pid="83" name="重新开始" tags="" position="0,100" size="100,100">&lt;&lt;run UI.restart()&gt;&gt;</tw-passagedata><tw-passagedata pid="84" name="黑板" tags="" position="1200,200" size="100,100">&lt;&lt;set _first to not $explored.includes(&quot;黑板&quot;)&gt;&gt;
+&lt;&lt;ret&gt;&gt;</tw-passagedata><tw-passagedata pid="83" name="重新开始" tags="" position="0,100" size="100,100">&lt;&lt;run UI.restart()&gt;&gt;</tw-passagedata><tw-passagedata pid="84" name="黑板" tags="u2" position="1200,200" size="100,100">&lt;&lt;set _first to not $explored.includes(&quot;黑板&quot;)&gt;&gt;
 &lt;&lt;if _first&gt;&gt;&lt;&lt;markSpot &quot;黑板&quot;&gt;&gt;&lt;&lt;/if&gt;&gt;
 
 &lt;&lt;if _first&gt;&gt;
