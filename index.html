@@ -1036,6 +1036,14 @@ body {
 	line-height: 0;
 }
 
+/* ===== 手机端：在原来 44vh 的基础上稍微缩一点 ===== */
+@media (max-width: 760px) {
+	:root {
+		--sprite-max-h: 40vh;   /* 原来 44vh，缩短约 10% */
+		--sprite-max-w: 70vw;   /* 安全上限，防止特别宽的图撑出屏幕 */
+	}
+}
+
 /* ===== 选项自动隐藏立绘：新增 ===== */
 .face-mark.auto-hide-mark {
 	display: inline-block;
@@ -2905,6 +2913,7 @@ $(document).on(':passageinit', function (ev) {
 我也会喜欢这样的人吗？
 那样想着，晚自修过去了。
 一天过去了。
+&lt;&lt;bgm &quot;bgm_09&quot;&gt;&gt;  
 因为是走读，所以可以回家。
 走出教室。走出校门口。搭公交。回到家里。
 因为同样的日子重复太多了，所以开始变得没有实感。
@@ -3677,6 +3686,7 @@ $(document).on(':passageinit', function (ev) {
 先回教室吧。写会作业，或者看看刚才借的书……
 那样想着，晚自修过去了。
 一天过去了。
+&lt;&lt;bgm &quot;bgm_09&quot;&gt;&gt;  
 因为是走读，所以可以回家。
 走出教室。走出校门口。搭公交。回到家里。
 因为同样的日子重复太多了，所以开始变得没有实感。
@@ -3694,6 +3704,7 @@ $(document).on(':passageinit', function (ev) {
 今天似乎过于热闹了，不论是现实还是梦境。
 那样想着，晚自修过去了。
 一天过去了。
+&lt;&lt;bgm &quot;bgm_09&quot;&gt;&gt;  
 因为是走读，所以可以回家。
 走出教室。走出校门口。搭公交。回到家里。
 还好这段时间里没有发生别的事情。没有幻觉。
@@ -3734,6 +3745,7 @@ $(document).on(':passageinit', function (ev) {
 所幸我恢复得很好。其实幻觉里的画面我也忘得差不多了。
 那样想着，晚自修过去了。
 一天过去了。
+&lt;&lt;bgm &quot;bgm_09&quot;&gt;&gt;  
 因为是走读，所以可以回家。
 走出教室。走出校门口。搭公交。回到家里。
 因为同样的日子重复太多了，所以开始变得没有实感。
@@ -4116,6 +4128,7 @@ $(document).on(':passageinit', function (ev) {
 为什么会对不适合自己的生存方式感到向往呢？
 那样想着，晚自修过去了。
 一天过去了。
+&lt;&lt;bgm &quot;bgm_09&quot;&gt;&gt;  
 因为是走读，所以可以回家。
 走出教室。走出校门口。搭公交。回到家里。
 因为同样的日子重复太多了，所以开始变得没有实感。
@@ -4789,8 +4802,7 @@ $(document).on(':passageinit', function (ev) {
 似乎是听到了什么不得了的话，弥生稚子突然回过头来看我。
 她苍白的面容因为光线的颜色而有了血色。背着光的她的金色瞳仁好像能自己发光一样。
 &lt;&lt;say &quot;弥生稚子&quot; &quot;假如那是真的很过分的事情？比如，能让一个正常的人变成像这样的肉块。&quot;&gt;&gt;
-&lt;&lt;say &quot;弥生稚子&quot; &quot;这样也不能去咒骂他？&quot;&gt;&gt;
-</tw-passagedata><tw-passagedata pid="81" name="标题" tags="" position="475,0" size="100,100">&lt;h1 style=&quot;text-align:center;margin-top:4rem&quot;&gt;解体日与明晰梦
+&lt;&lt;say &quot;弥生稚子&quot; &quot;这样也不能去咒骂他？&quot;&gt;&gt;</tw-passagedata><tw-passagedata pid="81" name="标题" tags="" position="475,0" size="100,100">&lt;h1 style=&quot;text-align:center;margin-top:4rem&quot;&gt;解体日与明晰梦
 demo（V0.1.3）&lt;/h1&gt;
 
 音乐加载进度：&lt;div id=&quot;bgm-load&quot;&gt;&lt;/div&gt;
